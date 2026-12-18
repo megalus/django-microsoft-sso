@@ -1,6 +1,13 @@
 # CHANGELOG
 
 
+## v7.1.2 (2026-12-18)
+
+### Fixes
+
+* fix: enforce allowable domains and email verification ([`3cc1edb`](https://github.com/megalus/django-microsoft-sso/commit/3cc1edbc558e231f6a260e4e53b25429071b7f2b))
+
+
 ## v7.1.1 (2026-07-27)
 
 ### Fixes
