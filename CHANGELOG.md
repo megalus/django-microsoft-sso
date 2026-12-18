@@ -1,6 +1,18 @@
 # CHANGELOG
 
 
+## v8.0.1 (2026-12-18)
+
+### Fixes
+
+* fix: handle Entra ID email verification without mailVerified
+
+- Fall back to matching userPrincipalName domain when Graph omits verification
+- Use xms_edov ID token claim when available
+- Report identity provider errors returned to callback
+- Configure example app authority and secure callback from environment ([`f389c3f`](https://github.com/megalus/django-microsoft-sso/commit/f389c3f868548e8a6de880a155c591cc0ccc59fe))
+
+
 ## v8.0.0 (2026-12-18)
 
 ### Breaking
