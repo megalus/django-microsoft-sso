@@ -128,6 +128,15 @@ def callback(request: HttpRequest) -> HttpResponseRedirect:
         send_message(request, _(message))
         return HttpResponseRedirect(login_failed_url)
 
+    # Check for an error returned by the identity provider
+    provider_error = auth_response.get("error")
+    if provider_error:
+        error_message = f"Authorization Error received from SSO: {provider_error}."
+        if error_description := auth_response.get("error_description"):
+            error_message = f"{error_message} {error_description}"
+        send_message(request, _(error_message))
+        return HttpResponseRedirect(login_failed_url)
+
     # First, check for authorization code
     if not code:
         send_message(request, _("Authorization Code not received from SSO."))

@@ -130,13 +130,14 @@ class MicrosoftAuth:
         user_info = response.json()
         response.raise_for_status()
 
-        # Get Email Verified Flag
-        graph_url = "https://graph.microsoft.com/v1.0/users/{}?$select=mailVerified".format(
-            user_info["id"]
-        )
-        response = httpx.get(graph_url, headers=headers, timeout=graph_timeout)
-        if response.status_code == 200:
-            user_info.update({"email_verified": response.json().get("mailVerified", False)})
+        # Entra ID may expose email verification through the optional xms_edov
+        # ID token claim. Microsoft Graph does not provide a mailVerified field.
+        id_token_claims = (self.token_info or {}).get("id_token_claims") or {}
+        if (
+            id_token_claims.get("email") == user_info.get("mail")
+            and "xms_edov" in id_token_claims
+        ):
+            user_info["email_verified"] = id_token_claims["xms_edov"]
 
         # Get Picture Data
         graph_url = "https://graph.microsoft.com/v1.0/me/photo/$value"
@@ -265,11 +266,17 @@ class UserHelper:
         if "*" not in allowable_domains and user_email_domain not in allowable_domains:
             logger.debug(f"Email domain {user_email_domain} is not in allowable domains.")
             return False
-        # Microsoft Graph responses set `email_verified`, while some custom
-        # responses and legacy fixtures use Google's `verified_email` key.
+        # Prefer an explicit verification flag when provided (xms_edov or
+        # custom response keys). Otherwise, require the email domain to match
+        # the tenant-controlled userPrincipalName domain, since Graph/Entra ID
+        # does not expose an `email_verified` field by default.
         email_verified = self.user_info.get("email_verified")
         if email_verified is None:
             email_verified = self.user_info.get("verified_email")
+        if email_verified is None:
+            upn = (self.user_info.get("userPrincipalName") or "").lower()
+            upn_domain = upn.split("@")[-1]
+            email_verified = bool(upn_domain and user_email_domain == upn_domain)
         if not email_verified:
             logger.debug(f"Email {self.user_info_email} is not verified.")
             return False

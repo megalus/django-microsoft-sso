@@ -194,6 +194,12 @@ CACHES = {
 # Or comment both and use domain retrieved from accounts/login/ request
 MICROSOFT_SSO_CALLBACK_DOMAIN = env.MICROSOFT_SSO_CALLBACK_DOMAIN
 
+MICROSOFT_SSO_AUTHORITY = env.get_or_default("MICROSOFT_SSO_AUTHORITY", None)
+if not MICROSOFT_SSO_AUTHORITY:
+    tenant_id = env.get_or_default("MICROSOFT_SSO_TENANT_ID", None)
+    if tenant_id:
+        MICROSOFT_SSO_AUTHORITY = f"https://login.microsoftonline.com/{tenant_id}"
+
 #####################
 # Callback Examples #
 #####################
@@ -319,7 +325,9 @@ MICROSOFT_SSO_ALWAYS_UPDATE_USER_DATA = True
 
 # Optional: Require secure callback for form_post response mode
 # You must set the CACHES setting to use this feature.
-MICROSOFT_SSO_REQUIRE_SECURE_CALLBACK = True  # False=GET, True=POST
+MICROSOFT_SSO_REQUIRE_SECURE_CALLBACK = (
+    env.MICROSOFT_SSO_REQUIRE_SECURE_CALLBACK
+)  # False=GET, True=POST
 
 # Optional: Customize Button Text
 # MICROSOFT_SSO_TEXT = "Login using Microsoft 365 Account"

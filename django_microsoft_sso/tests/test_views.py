@@ -116,6 +116,26 @@ def test_exploit_redirect_with_unsafe_path(client, mocker, test_parameter, setti
     assert client.session["sso_next_url"] == reverse(conf.MICROSOFT_SSO_NEXT_URL)
 
 
+def test_callback_reports_provider_error(client, settings):
+    # Arrange
+    settings.MICROSOFT_SSO_REQUIRE_SECURE_CALLBACK = False
+
+    # Act
+    response = client.get(
+        reverse(ROUTE_NAME),
+        {"error": "access_denied", "error_description": "User cancelled login."},
+    )
+
+    # Assert
+    assert response.status_code == 302
+    assert User.objects.count() == 0
+    assert response.wsgi_request.user.is_authenticated is False
+    assert (
+        "Authorization Error received from SSO: access_denied. User cancelled login."
+        in [m.message for m in get_messages(response.wsgi_request)]
+    )
+
+
 def test_microsoft_sso_disabled(settings, client):
     # Arrange
     settings.MICROSOFT_SSO_ENABLED = False
@@ -223,6 +243,28 @@ def test_unverified_allowed_domain_is_rejected(
         f"Please contact your administrator."
         in [m.message for m in get_messages(response.wsgi_request)]
     )
+
+
+def test_new_user_login_without_verification_flag(
+    client_with_session, callback_url, settings, mocker, microsoft_response
+):
+    # Arrange
+    settings.MICROSOFT_SSO_REQUIRE_SECURE_CALLBACK = False
+    settings.MICROSOFT_SSO_ALLOWABLE_DOMAINS = ["dailyplanet.com"]
+    flow_mock = mocker.patch.object(MicrosoftAuth, "auth")
+    flow_mock.acquire_token_by_auth_code_flow.return_value = {"access_token": "foo"}
+    User.objects.all().delete()
+    microsoft_response.pop("email_verified", None)
+    microsoft_response.pop("verified_email", None)
+
+    # Act
+    response = client_with_session.get(callback_url)
+
+    # Assert
+    assert response.status_code == 302
+    assert User.objects.count() == 1
+    assert response.url == SECRET_PATH
+    assert response.wsgi_request.user.is_authenticated is True
 
 
 def test_inactive_user(client_with_session, callback_url, microsoft_response):

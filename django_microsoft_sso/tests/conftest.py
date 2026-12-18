@@ -50,7 +50,6 @@ def microsoft_response():
         "userPrincipalName": "kalel@dailyplanet.com",
         "id": "291azxdc-8e44-aa13-119b-60adddsss5e99",
         "picture_raw_data": b"foo",
-        "email_verified": True,
     }
 
 
@@ -70,7 +69,6 @@ def microsoft_response_update():
         "userPrincipalName": "kalel@dailyplanet.com",
         "id": "291azxdc-8e44-aa13-119b-60adddsss5e99",
         "picture_raw_data": b"foo",
-        "email_verified": True,
     }
 
 

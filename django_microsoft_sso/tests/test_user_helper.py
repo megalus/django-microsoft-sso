@@ -88,13 +88,37 @@ def test_email_is_valid_rejects_unverified_email(
     assert result is False
 
 
-def test_email_is_valid_rejects_missing_verification(
+def test_email_is_valid_accepts_matching_upn_without_verification_flag(
     microsoft_response, callback_request, settings
 ):
     # Arrange
     settings.MICROSOFT_SSO_ALLOWABLE_DOMAINS = ["dailyplanet.com"]
     microsoft_response.pop("email_verified", None)
     microsoft_response.pop("verified_email", None)
+    helper = UserHelper(microsoft_response, callback_request)
+
+    # Act
+    result = helper.email_is_valid
+
+    # Assert
+    assert result is True
+
+
+@pytest.mark.parametrize(
+    "user_principal_name",
+    ["kalel@other-domain.com", "", None],
+)
+def test_email_is_valid_rejects_missing_verification_and_upn_mismatch(
+    user_principal_name,
+    microsoft_response,
+    callback_request,
+    settings,
+):
+    # Arrange
+    settings.MICROSOFT_SSO_ALLOWABLE_DOMAINS = ["dailyplanet.com"]
+    microsoft_response.pop("email_verified", None)
+    microsoft_response.pop("verified_email", None)
+    microsoft_response["userPrincipalName"] = user_principal_name
     helper = UserHelper(microsoft_response, callback_request)
 
     # Act

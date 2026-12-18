@@ -126,6 +126,61 @@ def test_initiate_uses_get_by_default(callback_request, settings, mocker):
     assert call_kwargs["response_mode"] == "query"
 
 
+def test_get_user_info_uses_xms_edov_claim(callback_request, settings, mocker):
+    # Arrange
+    ms = MicrosoftAuth(callback_request)
+    ms.token_info = {
+        "access_token": "token",
+        "id_token_claims": {
+            "email": "kalel@dailyplanet.com",
+            "xms_edov": True,
+        },
+    }
+    user_response = mocker.Mock(status_code=200)
+    user_response.json.return_value = {
+        "id": "123",
+        "mail": "kalel@dailyplanet.com",
+        "userPrincipalName": "kalel@dailyplanet.com",
+    }
+    user_response.raise_for_status = mocker.Mock()
+    photo_response = mocker.Mock(status_code=200, content=b"picture")
+    get_mock = mocker.patch(
+        "django_microsoft_sso.main.httpx.get",
+        side_effect=[user_response, photo_response],
+    )
+
+    # Act
+    user_info = ms.get_user_info()
+
+    # Assert
+    assert user_info["email_verified"] is True
+    assert get_mock.call_count == 2
+
+
+def test_get_user_info_without_xms_edov_claim(callback_request, settings, mocker):
+    # Arrange
+    ms = MicrosoftAuth(callback_request)
+    ms.token_info = {"access_token": "token", "id_token_claims": {}}
+    user_response = mocker.Mock(status_code=200)
+    user_response.json.return_value = {
+        "id": "123",
+        "mail": "kalel@dailyplanet.com",
+        "userPrincipalName": "kalel@dailyplanet.com",
+    }
+    user_response.raise_for_status = mocker.Mock()
+    photo_response = mocker.Mock(status_code=200, content=b"picture")
+    mocker.patch(
+        "django_microsoft_sso.main.httpx.get",
+        side_effect=[user_response, photo_response],
+    )
+
+    # Act
+    user_info = ms.get_user_info()
+
+    # Assert
+    assert "email_verified" not in user_info
+
+
 def test_initiate_generates_unique_state(callback_request, settings, mocker):
     # Arrange
     settings.MICROSOFT_SSO_REQUIRE_SECURE_CALLBACK = False
