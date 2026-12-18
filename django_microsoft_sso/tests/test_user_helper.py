@@ -35,6 +35,91 @@ def test_email_is_valid(
     assert helper.email_is_valid == expected_result
 
 
+@pytest.mark.parametrize(
+    "email, allowable_domains, expected_result",
+    [
+        ("outsider@gmail.com", ["corp.example"], False),
+        ("outsider@gmail.com", [], False),
+        ("kalel@planet.com", ["dailyplanet.com"], False),
+        ("outsider@corp.example", ["mail.corp.example"], False),
+        ("kalel@dailyplanet.com", ["dailyplanet.com"], True),
+        ("kalel@dailyplanet.com", ["*"], True),
+    ],
+)
+def test_email_is_valid_checks_domain_exactly(
+    email,
+    allowable_domains,
+    expected_result,
+    microsoft_response,
+    callback_request,
+    settings,
+):
+    # Arrange
+    settings.MICROSOFT_SSO_ALLOWABLE_DOMAINS = allowable_domains
+    microsoft_response["mail"] = email
+    helper = UserHelper(microsoft_response, callback_request)
+
+    # Act
+    result = helper.email_is_valid
+
+    # Assert
+    assert result is expected_result
+
+
+@pytest.mark.parametrize("verification_key", ["email_verified", "verified_email"])
+@pytest.mark.parametrize("allowable_domains", [["dailyplanet.com"], ["*"]])
+def test_email_is_valid_rejects_unverified_email(
+    verification_key,
+    allowable_domains,
+    microsoft_response,
+    callback_request,
+    settings,
+):
+    # Arrange
+    settings.MICROSOFT_SSO_ALLOWABLE_DOMAINS = allowable_domains
+    microsoft_response.pop("email_verified", None)
+    microsoft_response[verification_key] = False
+    helper = UserHelper(microsoft_response, callback_request)
+
+    # Act
+    result = helper.email_is_valid
+
+    # Assert
+    assert result is False
+
+
+def test_email_is_valid_rejects_missing_verification(
+    microsoft_response, callback_request, settings
+):
+    # Arrange
+    settings.MICROSOFT_SSO_ALLOWABLE_DOMAINS = ["dailyplanet.com"]
+    microsoft_response.pop("email_verified", None)
+    microsoft_response.pop("verified_email", None)
+    helper = UserHelper(microsoft_response, callback_request)
+
+    # Act
+    result = helper.email_is_valid
+
+    # Assert
+    assert result is False
+
+
+def test_email_is_valid_accepts_verified_email_fallback(
+    microsoft_response, callback_request, settings
+):
+    # Arrange
+    settings.MICROSOFT_SSO_ALLOWABLE_DOMAINS = ["dailyplanet.com"]
+    microsoft_response.pop("email_verified", None)
+    microsoft_response["verified_email"] = True
+    helper = UserHelper(microsoft_response, callback_request)
+
+    # Act
+    result = helper.email_is_valid
+
+    # Assert
+    assert result is True
+
+
 @pytest.mark.parametrize("auto_create_super_user", [True, False])
 def test_get_or_create_user(
     auto_create_super_user, microsoft_response, callback_request, settings

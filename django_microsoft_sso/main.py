@@ -264,14 +264,18 @@ class UserHelper:
         auth = MicrosoftAuth(self.request)
         user_email_domain = self.user_info_email.split("@")[-1]
         allowable_domains = auth.get_sso_value("ALLOWABLE_DOMAINS")
-        valid_domain = allowable_domains == ["*"]
-        for email_domain in allowable_domains:
-            if user_email_domain in email_domain:
-                valid_domain = True
-        email_verified = self.user_info.get("verified_email", None)
-        if email_verified is not None and not email_verified:
+        if "*" not in allowable_domains and user_email_domain not in allowable_domains:
+            logger.debug(f"Email domain {user_email_domain} is not in allowable domains.")
+            return False
+        # Microsoft Graph responses set `email_verified`, while some custom
+        # responses and legacy fixtures use Google's `verified_email` key.
+        email_verified = self.user_info.get("email_verified")
+        if email_verified is None:
+            email_verified = self.user_info.get("verified_email")
+        if not email_verified:
             logger.debug(f"Email {self.user_info_email} is not verified.")
-        return valid_domain
+            return False
+        return True
 
     def get_or_create_user(self, extra_users_args: dict | None = None):
         auth = MicrosoftAuth(self.request)
