@@ -1,6 +1,26 @@
 # CHANGELOG
 
 
+## v8.0.0 (2026-12-18)
+
+### Breaking
+
+* feat!: update supported versions and dependencies
+
+- Drop support for Django 5.0 and 5.1
+- Add support for Django 6.1 and Python 3.15
+- Constrain runtime dependency version ranges
+- Refine OAuth state and redirect path handling
+
+BREAKING CHANGE: Django 5.0 and 5.1 are no longer supported. ([`a3fd6ae`](https://github.com/megalus/django-microsoft-sso/commit/a3fd6ae25cb2a7fbb5f64a4ae05bd9dc543e2eb7))
+
+### Chores
+
+* chore: Potential fix for code scanning alert no. 2: Workflow does not contain permissions
+
+Co-authored-by: Copilot Autofix powered by AI <62310815+github-advanced-security[bot]@users.noreply.github.com> ([`0e586ed`](https://github.com/megalus/django-microsoft-sso/commit/0e586ed80d85a9a1c0b3b9c082de124ac0b44915))
+
+
 ## v7.1.2 (2026-12-18)
 
 ### Fixes
