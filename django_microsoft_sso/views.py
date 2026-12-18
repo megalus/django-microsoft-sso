@@ -7,6 +7,7 @@ from django.contrib.auth.views import LogoutView
 from django.http import HttpRequest, HttpResponseBase, HttpResponseRedirect
 from django.shortcuts import resolve_url
 from django.urls import reverse
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext_lazy as _
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods
@@ -19,6 +20,7 @@ from django_microsoft_sso.utils import send_message, show_credential
 @require_http_methods(["GET"])
 def start_login(request: HttpRequest) -> HttpResponseRedirect:
     auth = MicrosoftAuth(request)
+    default_next_url = reverse(auth.get_sso_value("NEXT_URL"))
     # Get the next url
     next_param = request.GET.get(key="next")
     if next_param:
@@ -27,10 +29,21 @@ def start_login(request: HttpRequest) -> HttpResponseRedirect:
             if next_param.startswith("http") or next_param.startswith("/")
             else f"//{next_param}"
         )
+        next_path = urlparse(clean_param).path
     else:
-        next_url = auth.get_sso_value("NEXT_URL")
-        clean_param = reverse(next_url)
-    next_path = urlparse(clean_param).path
+        next_path = default_next_url
+
+    if (
+        not next_path.startswith("/")
+        or next_path.startswith("//")
+        or "\\" in next_path
+        or not url_has_allowed_host_and_scheme(
+            next_path,
+            allowed_hosts={request.get_host()},
+            require_https=request.is_secure(),
+        )
+    ):
+        next_path = default_next_url
 
     ms_auth = MicrosoftAuth(request)
     ms_auth.initiate()
@@ -94,7 +107,9 @@ def callback(request: HttpRequest) -> HttpResponseRedirect:
         cache_data = cache.get(state, {}) if state else {}
         graph_info = cache_data.get("msal_graph_info")
         saved_next_url = cache_data.get("sso_next_url")
-        state_is_valid = bool(graph_info)
+        state_is_valid = bool(
+            isinstance(graph_info, dict) and graph_info.get("state") == state
+        )
         # Clear cache after retrieving data
         if state:
             cache.delete(state)

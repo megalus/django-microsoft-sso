@@ -9,7 +9,7 @@ Key features:
 - Callable settings (per-request/per-site configuration via Django Sites Framework)
 - Secure POST callback mode with cache-backed state storage
 - SLO (Single Logout) support
-- Compatible with Django 5.0–6.0, Python 3.11–3.14
+- Compatible with Django 5.2, 6.0, and 6.1, Python 3.11–3.15
 
 ## Architecture
 

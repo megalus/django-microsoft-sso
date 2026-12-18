@@ -87,6 +87,35 @@ def test_exploit_redirect(client, mocker, test_parameter, settings):
     assert client.session["sso_next_url"] == SECRET_PATH
 
 
+@pytest.mark.parametrize(
+    "test_parameter",
+    [
+        "http://bad-domain.com//evil.com",
+        "https://bad-domain.com//evil.com",
+        "http://bad-domain.com//secret/",
+        "/\\evil.com",
+        "http://bad-domain.com/\\evil.com",
+    ],
+)
+def test_exploit_redirect_with_unsafe_path(client, mocker, test_parameter, settings):
+    # Arrange
+    settings.MICROSOFT_SSO_REQUIRE_SECURE_CALLBACK = False
+    settings.MICROSOFT_SSO_NEXT_URL = "admin:login"
+    flow_mock = mocker.patch.object(MicrosoftAuth, "auth")
+    flow_mock.initiate_auth_code_flow.return_value = {
+        "state": "foo",
+        "auth_uri": "https://foo/bar",
+    }
+
+    # Act
+    url = reverse("django_microsoft_sso:oauth_start_login") + f"?next={test_parameter}"
+    response = client.get(url)
+
+    # Assert
+    assert response.status_code == 302
+    assert client.session["sso_next_url"] == reverse(conf.MICROSOFT_SSO_NEXT_URL)
+
+
 def test_microsoft_sso_disabled(settings, client):
     # Arrange
     settings.MICROSOFT_SSO_ENABLED = False
@@ -334,6 +363,43 @@ def test_stateless_callback_without_session(client, settings, mocker, microsoft_
     assert response.status_code == 302
     assert response.url == SECRET_PATH
     assert response.wsgi_request.user.is_authenticated is True
+
+
+def test_stateless_callback_rejects_cached_state_mismatch(
+    client, settings, microsoft_response
+):
+    # Arrange
+    settings.MICROSOFT_SSO_REQUIRE_SECURE_CALLBACK = True
+    settings.CACHES = {
+        "default": {
+            "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+        }
+    }
+    settings.MICROSOFT_SSO_ALLOWABLE_DOMAINS = ["dailyplanet.com"]
+    settings.MICROSOFT_SSO_PRE_LOGIN_CALLBACK = "django_microsoft_sso.hooks.pre_login_user"
+    settings.MICROSOFT_SSO_PRE_CREATE_CALLBACK = (
+        "django_microsoft_sso.hooks.pre_create_user"
+    )
+    settings.MICROSOFT_SSO_PRE_VALIDATE_CALLBACK = (
+        "django_microsoft_sso.hooks.pre_validate_user"
+    )
+    settings.MICROSOFT_SSO_SAVE_ACCESS_TOKEN = False
+
+    cache.set("foo", {"msal_graph_info": {"state": "bar"}}, timeout=600)
+
+    # Act
+    response = client.post(
+        reverse(ROUTE_NAME),
+        data={"code": "12345", "state": "foo"},
+    )
+
+    # Assert
+    assert response.status_code == 302
+    assert User.objects.count() == 0
+    assert response.wsgi_request.user.is_authenticated is False
+    assert "State Mismatch. Time expired?" in [
+        m.message for m in get_messages(response.wsgi_request)
+    ]
 
 
 def test_stateless_callback_blocks_state_replay(

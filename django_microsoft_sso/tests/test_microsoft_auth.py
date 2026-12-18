@@ -126,6 +126,31 @@ def test_initiate_uses_get_by_default(callback_request, settings, mocker):
     assert call_kwargs["response_mode"] == "query"
 
 
+def test_initiate_generates_unique_state(callback_request, settings, mocker):
+    # Arrange
+    settings.MICROSOFT_SSO_REQUIRE_SECURE_CALLBACK = False
+    flow_mock = mocker.patch.object(MicrosoftAuth, "auth")
+    flow_mock.initiate_auth_code_flow.side_effect = lambda **kwargs: {
+        "state": kwargs["state"],
+        "auth_uri": "https://foo/bar",
+    }
+    ms = MicrosoftAuth(callback_request)
+
+    # Act
+    first_result = ms.initiate()
+    second_result = ms.initiate()
+
+    # Assert
+    states = [
+        call.kwargs["state"] for call in flow_mock.initiate_auth_code_flow.call_args_list
+    ]
+    assert len(states) == 2
+    assert all(states)
+    assert states[0] != states[1]
+    assert first_result["state"] == states[0]
+    assert second_result["state"] == states[1]
+
+
 def test_initiate_secure_uses_post_when_caches_is_configured(
     callback_request, settings, mocker
 ):

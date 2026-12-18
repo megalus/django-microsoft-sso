@@ -19,19 +19,18 @@ authors = [{ name = "Chris Maillefaud", email = "chrismaille@users.noreply.githu
 keywords = ["microsoft", "django", "sso"]
 classifiers = [
     "Framework :: Django",
-    "Framework :: Django :: 5.0",
-    "Framework :: Django :: 5.1",
     "Framework :: Django :: 5.2",
     "Framework :: Django :: 6.0",
+    "Framework :: Django :: 6.1",
     "Intended Audience :: Developers",
     "Development Status :: 4 - Beta",
     "Environment :: Plugins",
 ]
 dependencies = [
-    "django>=5.0",
-    "httpx",
-    "loguru",
-    "msal>=1.35.0",
+    "django>=5.2,<7.0",
+    "httpx>=0.28,<1.0",
+    "loguru>=0.7,<1.0",
+    "msal>=1.35.0,<2.0",
 ]
 
 [project.urls]

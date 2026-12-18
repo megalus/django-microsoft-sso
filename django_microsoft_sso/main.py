@@ -21,8 +21,6 @@ from msal.authority import AuthorityBuilder
 from django_microsoft_sso import conf
 from django_microsoft_sso.models import MicrosoftSSOUser
 
-STATE = str(uuid.uuid4())
-
 
 @dataclass
 class MicrosoftAuth:
@@ -190,7 +188,7 @@ class MicrosoftAuth:
         self.result = self.auth.initiate_auth_code_flow(
             scopes=custom_scopes or self.get_sso_value("SCOPES"),
             redirect_uri=redirect_uri or self.get_redirect_uri(),
-            state=STATE,
+            state=str(uuid.uuid4()),
             response_mode=self.get_response_mode(),
         )
         return self.result

@@ -20,7 +20,7 @@ def register_sso_check(app_configs, **kwargs):
     like django_google_sso and django_github_sso.
 
     To silence any E003/W003 warning, you can add the following to your settings.py:
-    SILENCED_SYSTEM_CHECKS = ["templates.W003"]  # or templates.E003 for Django<=5.1
+    SILENCED_SYSTEM_CHECKS = ["templates.W003"]  # or templates.E003 for Django 5.0
 
     And to run an alternate version of this check,
     you can add the following to your settings.py:
